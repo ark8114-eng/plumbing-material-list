@@ -11,13 +11,25 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#12161c;--card:#1b222b;--tx:#e8edf3;--mut:#98a2b3;--bd:#2f3a47;--pri:#4c9aff;--pri-t:#07182b;--acc:#1d2b3d;--dang:#ff7b72;--ok:#56d364}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+html,body{height:100%}
+body{margin:0;background:#000;display:flex;align-items:center;justify-content:center;color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+#frame{width:100%;height:100%;overflow:auto;background:var(--bg)}
+@media (orientation:landscape){#frame{width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16))}}
 header{background:var(--pri);color:var(--pri-t);padding:12px 16px}
 header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:12px;opacity:.85}
 main{max-width:1100px;margin:0 auto;padding:12px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
-label{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}
+label{font-size:12px;font-weight:700;color:var(--tx);display:block;margin-bottom:2px}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#fff;background:linear-gradient(135deg,#0b6bcb,#052a52);transition:opacity .4s;padding:16px}
+#splash.out{opacity:0;pointer-events:none}
+#splash .ic{font-size:64px;line-height:1}
+#splash h2{margin:0;font-size:clamp(20px,5vw,34px);letter-spacing:2px}
+#splash p{margin:0;opacity:.9}
+#splash .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#splash .chips span{border:1px solid #fff8;border-radius:20px;padding:3px 12px;font-size:13px;font-weight:700}
+#splash button{background:#fff;color:#0b4a8f;border:0;font-weight:800;font-size:16px;padding:10px 36px;border-radius:24px;letter-spacing:1px;margin-top:6px}
+#splash .by{font-size:12px;opacity:.9;margin-top:8px;font-weight:700}
 input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
 button{padding:8px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
 button.p{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
@@ -27,18 +39,23 @@ button.d{color:var(--dang)}button.s{padding:3px 8px;font-size:12px}
 .tabs button.on{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
 .sec h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .wrap{overflow:auto;max-height:72vh}
+@media (orientation:landscape){.wrap{max-height:calc(min(100vh,100vw*9/16) - 70px)}}
 table th{position:sticky;top:0;z-index:3;box-shadow:0 2px 0 var(--bd)}
 table th:nth-child(1),table th:nth-child(2){z-index:4}
 table th:nth-child(2){box-shadow:2px 2px 0 var(--bd)}
 table{border-collapse:collapse;width:100%;min-width:max-content}
 th,td{border:1px solid var(--bd);padding:3px;text-align:center;font-size:13px}
 th{background:var(--acc);white-space:nowrap}
-td.n{width:36px;min-width:36px;color:var(--mut)}td.ds{text-align:left;min-width:150px;max-width:210px;padding:5px 8px}
+td.n{width:36px;min-width:36px;color:var(--mut)}td.ds{text-align:left;min-width:150px;max-width:210px;padding:5px 8px;font-weight:700}
 table th:nth-child(1),td.n{position:sticky;left:0;z-index:2;background:var(--card)}
 table th:nth-child(2),td.ds{position:sticky;left:36px;z-index:2;background:var(--card);box-shadow:2px 0 0 var(--bd)}
 table th:nth-child(1),table th:nth-child(2){background:var(--acc)}
-td input{width:62px;padding:5px 3px;text-align:center}
-td.ds input{width:100%;text-align:left}
+:root{--ib:#000;--fill:#ffe566;--filltx:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ib:#cbd5e1;--fill:#8a6a00;--filltx:#fff}}
+:root[data-theme="dark"]{--ib:#cbd5e1;--fill:#8a6a00;--filltx:#fff}
+td input{width:62px;padding:5px 3px;text-align:center;border:1.5px solid var(--ib);font-weight:600}
+td input.filled{background:var(--fill);color:var(--filltx)}
+td.ds input{width:100%;text-align:left;font-weight:700}
 .sum{font-size:13px;color:var(--mut)}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -46,7 +63,7 @@ td.ds input{width:100%;text-align:left}
 @media print{header,.bar,.tabs{display:none}}
 </style>
 </head>
-<body>
+<body><div id="frame">
 <header><h1>🔧 Plumbing Material List</h1><p>Enter quantities, edit items, save, and export PDF or Excel</p></header>
 <main>
 <div class="card">
@@ -73,7 +90,8 @@ td.ds input{width:100%;text-align:left}
 <div class="tabs" id="tabs"></div>
 <div id="body" class="view"></div>
 <div class="card sum" id="sum"></div>
-</main>
+</main></div>
+<div id="splash"><div class="ic">🔧</div><h2>PLUMBING MATERIAL LIST</h2><p>Professional material estimate &amp; order sheet</p><div class="chips"><span>CPVC</span><span>SWR</span><span>General items</span><span>PDF &amp; Excel</span></div><button id="goBtn">START</button><div class="by">App created by ADEPU RAVIKUMAR · 9177257431 · using Claude</div></div>
 <div id="toast"></div>
 
 <script src="lib/jspdf.umd.min.js"></script>
@@ -117,7 +135,7 @@ function render(){
   h+='</tr>';
   s.items.forEach((it,ii)=>{
    h+=`<tr><td class="n">${ii+1}</td><td class="ds">${edit?`<input data-a="name" data-s="${si}" data-i="${ii}" value="${esc(it.n)}">`:esc(it.n)}</td>`;
-   s.cols.forEach((k,k2)=>h+=`<td><input data-a="q" data-s="${si}" data-i="${ii}" data-k="${k2}" value="${esc(it.q[k2]||'')}" aria-label="${esc(it.n+' '+k)}"></td>`);
+   s.cols.forEach((k,k2)=>h+=`<td><input class="${it.q[k2]&&String(it.q[k2]).trim()?'filled':''}" data-a="q" data-s="${si}" data-i="${ii}" data-k="${k2}" value="${esc(it.q[k2]||'')}" aria-label="${esc(it.n+' '+k)}"></td>`);
    if(edit)h+=`<td><button class="s d" data-a="delitem" data-s="${si}" data-i="${ii}">Delete</button></td>`;
    h+='</tr>';
   });
@@ -129,7 +147,7 @@ function render(){
 function totals(){let items=0,pcs=0;st.cats.forEach(c=>c.secs.forEach(s=>s.items.forEach(it=>{const f=it.q.some(v=>v&&String(v).trim());if(f)items++;it.q.forEach((v,i)=>{if(s.cols[i]!=='UNIT'){const n=parseFloat(v);if(n>0)pcs+=n}})})));return{items,pcs}}
 function summary(){const t=totals();$('#sum').textContent=`Items with quantity: ${t.items} · Total quantity: ${t.pcs}`}
 
-$('#body').addEventListener('input',e=>{const d=e.target.dataset;if(d.a==='q'){st.cats[ci].secs[d.s].items[d.i].q[d.k]=e.target.value;summary();auto()}else if(d.a==='name'){st.cats[ci].secs[d.s].items[d.i].n=e.target.value;auto()}});
+$('#body').addEventListener('input',e=>{const d=e.target.dataset;if(d.a==='q'){e.target.classList.toggle('filled',!!e.target.value.trim());st.cats[ci].secs[d.s].items[d.i].q[d.k]=e.target.value;summary();auto()}else if(d.a==='name'){st.cats[ci].secs[d.s].items[d.i].n=e.target.value;auto()}});
 function box(html){let o=$('#dlg');if(!o){o=document.createElement('div');o.id='dlg';o.style.cssText='position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:50';document.body.appendChild(o)}o.innerHTML='<div class="card" style="width:min(360px,90vw);margin:0">'+html+'</div>';o.style.display='flex';return o}
 const askText=(l,v='')=>new Promise(res=>{const o=box(`<label>${esc(l)}</label><input id="dI" value="${esc(v)}"><div class="bar" style="margin-top:10px;justify-content:flex-end"><button id="dC">Cancel</button><button class="p" id="dO">OK</button></div>`);const i=$('#dI');i.focus();i.select();const done=ok=>{o.style.display='none';res(ok&&i.value.trim()?i.value.trim():null)};$('#dO').onclick=()=>done(true);$('#dC').onclick=()=>done(false);i.onkeydown=e=>{if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)}});
 const askYes=(m,y='Yes, delete')=>new Promise(res=>{const o=box(`<p style="margin-top:0">${esc(m)}</p><div class="bar" style="justify-content:flex-end"><button id="dC">Cancel</button><button class="p" id="dO">${esc(y)}</button></div>`);const done=ok=>{o.style.display='none';res(ok)};$('#dO').onclick=()=>done(true);$('#dC').onclick=()=>done(false)});
@@ -230,6 +248,8 @@ $('#bXls').onclick=()=>{
 
 // ---- init ----
 (function(){const cur=ld(KC,null);if(cur&&cur.cats&&cur.meta)st=cur;writeMeta();refreshSel();render()})();
+$('#goBtn').onclick=()=>{const s=$('#splash');s.classList.add('out');setTimeout(()=>s.remove(),400)};
+try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
 </script>
 </body>
 </html>
