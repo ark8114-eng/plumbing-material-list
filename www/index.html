@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plumbing Material List</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mut:#667085;--bd:#d7dde5;--pri:#0b6bcb;--pri-t:#fff;--acc:#e8f1fb;--dang:#c62828;--ok:#1b7f3b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161c;--card:#1b222b;--tx:#e8edf3;--mut:#98a2b3;--bd:#2f3a47;--pri:#4c9aff;--pri-t:#07182b;--acc:#1d2b3d;--dang:#ff7b72;--ok:#56d364}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161c;--card:#1b222b;--tx:#e8edf3;--mut:#98a2b3;--bd:#2f3a47;--pri:#4c9aff;--pri-t:#07182b;--acc:#1d2b3d;--dang:#ff7b72;--ok:#56d364}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--pri);color:var(--pri-t);padding:12px 16px}
+header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:12px;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+label{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}
+input,select{width:100%;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+button{padding:8px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+button.p{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
+button.d{color:var(--dang)}button.s{padding:3px 8px;font-size:12px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}
+.tabs button.on{background:var(--pri);color:var(--pri-t);border-color:var(--pri)}
+.sec h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:max-content}
+th,td{border:1px solid var(--bd);padding:3px;text-align:center;font-size:13px}
+th{background:var(--acc);white-space:nowrap}
+td.n{width:36px;color:var(--mut)}td.ds{text-align:left;min-width:190px;padding:5px 8px}
+td input{width:62px;padding:5px 3px;text-align:center}
+td.ds input{width:100%;text-align:left}
+.sum{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.ed .hide-ed{display:none}.view .only-ed{display:none}
+@media print{header,.bar,.tabs{display:none}}
+</style>
+</head>
+<body>
+<header><h1>🔧 Plumbing Material List</h1><p>Enter quantities, edit items, save, and export PDF or Excel</p></header>
+<main>
+<div class="card">
+ <div class="grid">
+  <div><label>Plumber name</label><input id="m_plumber"></div>
+  <div><label>Mobile no.</label><input id="m_mobile" inputmode="tel"></div>
+  <div><label>Project name</label><input id="m_project"></div>
+  <div><label>Address</label><input id="m_address"></div>
+  <div><label>Date</label><input id="m_date" type="date"></div>
+ </div>
+</div>
+<div class="card bar">
+ <button class="p" id="bPdf">⬇ PDF report</button>
+ <button id="bXls">⬇ Excel</button>
+ <button id="bSave">💾 Save project</button>
+ <select id="selProj" style="width:auto;max-width:200px"><option value="">Saved projects…</option></select>
+ <button id="bLoad">Open</button><button id="bDel" class="d">Delete</button>
+ <button id="bNew">New</button>
+ <button id="bJson">Backup</button>
+ <button id="bImp">Restore</button><input type="file" id="fImp" accept=".json" hidden>
+ <label style="margin:0 0 0 auto;display:flex;gap:4px;align-items:center"><input type="checkbox" id="onlyQty" checked style="width:auto"> PDF: only items with qty</label>
+ <button id="bEdit">✎ Edit items: OFF</button>
+</div>
+<div class="tabs" id="tabs"></div>
+<div id="body" class="view"></div>
+<div class="card sum" id="sum"></div>
+</main>
+<div id="toast"></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S=(t,cols,items)=>({t,cols,items:items.map(n=>({n,q:[]}))});
+const initCats=()=>[
+ {name:'CPVC',secs:[
+  S('CPVC pipes & fittings',['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"','2-1/2"','3"'],['PIPE CPVC 3MTR SDR-11','PIPE CPVC 3MTR SDR-13.5','ELBOW','TEE','COUPLER','BALL VALVE','TANKCONNECTAR','UNION','MTA (PLAIN)','FTA (PLAIN)','BEND 45','END CAP','BYPASS BEND','SHORT BEND','WALL MIXER ADAPTOR 3/4"X1/2"','WALL MIXER ADAPTOR 1"X1/2"','CLAMPS CPVC','TRED DUMMY']),
+  S('Solvent',['15ML','30ML','60ML','100ML','250ML','500ML','1000ML'],['CPVC SOLVENT']),
+  S('Brass fittings',['3/4"X1/2"','1"X1/2"','3/4"X3/4"','1"X3/4"','1"X1"','1-1/4"X1-1/4"','1-1/2"X1-1/2"','2"X2"'],['MTA PLAIN','ELBOW BRASS','TEE BRASS','FTA BRASS','MTA BRASS']),
+  S('Reducing fittings',['1" X 3/4"','1-1/4"X3/4"','1-1/4" X1"','1-1/2"X3/4"','1-1/2"X1"','1-1/2"X1-1/4"','2"X3/4"','2"X1"','2"X1-1/4"','2"X1-1/2"'],['BUSH','REDUCER','TEE','ELBOW'])]},
+ {name:'SWR',secs:[
+  S('SWR pipes & fittings',['6"','4"','2-1/2"','6" X 4"','4" X 2-1/2"'],['PIPE SWR TYPE-A 3 MTR S/S FIX O RING','PIPE SWR TYPE-B 3 MTR S/S FIX O RING','PIPE SWR TYPE-A 3 MTR S/S PASTING','PIPE SWR TYPE-B 3 MTR S/S PASTING','PIPE SWR TYPE-A 6 FEET D/S FIX O RING','PIPE SWR TYPE-A 4 FEET D/S FIX O RING','PIPE SWR TYPE-A 2 FEET D/S FIX O RING','COUPLER SWR FIX O RING','BEND 87.5 SWR FIX O RING','DOOR BEND 87.5 SWR FIX O RING','BEND 45 SWR FIX O RING','PLAIN TEE SWR FIX O RING','DOOR TEE SWR FIX O RING','CLEANING PIPE SWR FIX O RING','PLAIN YEE SWR FIX O RING','DOOR YEE SWR FIX O RING','REDUCER SWR FIX O RING','RED. BUSH SWR FIX O RING','RED. TEE SWR FIX O RING','VENT COWL SWR FIX O RING','P-TRAP SWR FIX O RING','END CAP SWR FIX O RING','CLAMP SWR','DOUBLE YEE SWR FIX O RING','DOUBLE DOOR YEE SWR FIX O RING','NAHI TRAP SWR FIX O RING','FLOOR TRAP FIX O RING','WASHERS']),
+  S('Lubricant & solution',['100ML','250ML','500ML','1000ML'],['LUBRICANT SWR','SOLUTION PVC'])]},
+ {name:'GENERAL ITEMS',secs:[S('General items',['QTY','UNIT'],[])]}
+];
+let st={meta:{plumber:'',mobile:'',project:'',address:'',date:new Date().toISOString().slice(0,10)},cats:initCats()};
+let ci=0,edit=false,dl=null;
+const KC='pm_current',KP='pm_projects';
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+let tm;const auto=()=>{clearTimeout(tm);tm=setTimeout(()=>sv(KC,st),400)};
+const metaF=['plumber','mobile','project','address','date'];
+function readMeta(){metaF.forEach(f=>st.meta[f]=$('#m_'+f).value)}
+function writeMeta(){metaF.forEach(f=>$('#m_'+f).value=st.meta[f]||'')}
+
+function render(){
+ $('#tabs').innerHTML=st.cats.map((c,i)=>`<button class="${i==ci?'on':''}" data-a="tab" data-c="${i}">${esc(c.name)}</button>`).join('')+`<button data-a="addcat" class="only-ed">+ Category</button>`;
+ const c=st.cats[ci];
+ let h=`<div class="${edit?'ed':'view'}">`;
+ if(edit)h+=`<div class="bar" style="margin-bottom:8px"><button class="s" data-a="rencat">Rename category</button><button class="s d" data-a="delcat">Delete category</button><button class="s" data-a="addsec">+ Add section</button></div>`;
+ c.secs.forEach((s,si)=>{
+  h+=`<div class="card sec"><h3>${esc(s.t)}${edit?` <button class="s" data-a="rensec" data-s="${si}">Rename</button><button class="s" data-a="addcol" data-s="${si}">+ Size column</button><button class="s d" data-a="delsec" data-s="${si}">Delete section</button>`:''}</h3><div class="wrap"><table><tr><th>#</th><th>DESCRIPTION</th>`;
+  s.cols.forEach((k,k2)=>h+=`<th>${esc(k)}${edit?` <button class="s" data-a="rencol" data-s="${si}" data-k="${k2}">✎</button><button class="s d" data-a="delcol" data-s="${si}" data-k="${k2}">×</button>`:''}</th>`);
+  if(edit)h+='<th></th>';
+  h+='</tr>';
+  s.items.forEach((it,ii)=>{
+   h+=`<tr><td class="n">${ii+1}</td><td class="ds">${edit?`<input data-a="name" data-s="${si}" data-i="${ii}" value="${esc(it.n)}">`:esc(it.n)}</td>`;
+   s.cols.forEach((k,k2)=>h+=`<td><input data-a="q" data-s="${si}" data-i="${ii}" data-k="${k2}" value="${esc(it.q[k2]||'')}" aria-label="${esc(it.n+' '+k)}"></td>`);
+   if(edit)h+=`<td><button class="s d" data-a="delitem" data-s="${si}" data-i="${ii}">Delete</button></td>`;
+   h+='</tr>';
+  });
+  h+=`</table></div><div class="bar" style="margin-top:8px"><input id="ni${si}" placeholder="New item description" style="max-width:320px"><button class="s p" data-a="additem" data-s="${si}">+ Add item</button></div></div>`;
+ });
+ $('#body').innerHTML=h+'</div>';
+ summary();
+}
+function totals(){let items=0,pcs=0;st.cats.forEach(c=>c.secs.forEach(s=>s.items.forEach(it=>{const f=it.q.some(v=>v&&String(v).trim());if(f)items++;it.q.forEach((v,i)=>{if(s.cols[i]!=='UNIT'){const n=parseFloat(v);if(n>0)pcs+=n}})})));return{items,pcs}}
+function summary(){const t=totals();$('#sum').textContent=`Items with quantity: ${t.items} · Total quantity: ${t.pcs}`}
+
+$('#body').addEventListener('input',e=>{const d=e.target.dataset;if(d.a==='q'){st.cats[ci].secs[d.s].items[d.i].q[d.k]=e.target.value;summary();auto()}else if(d.a==='name'){st.cats[ci].secs[d.s].items[d.i].n=e.target.value;auto()}});
+function box(html){let o=$('#dlg');if(!o){o=document.createElement('div');o.id='dlg';o.style.cssText='position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:50';document.body.appendChild(o)}o.innerHTML='<div class="card" style="width:min(360px,90vw);margin:0">'+html+'</div>';o.style.display='flex';return o}
+const askText=(l,v='')=>new Promise(res=>{const o=box(`<label>${esc(l)}</label><input id="dI" value="${esc(v)}"><div class="bar" style="margin-top:10px;justify-content:flex-end"><button id="dC">Cancel</button><button class="p" id="dO">OK</button></div>`);const i=$('#dI');i.focus();i.select();const done=ok=>{o.style.display='none';res(ok&&i.value.trim()?i.value.trim():null)};$('#dO').onclick=()=>done(true);$('#dC').onclick=()=>done(false);i.onkeydown=e=>{if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)}});
+const askYes=(m,y='Yes, delete')=>new Promise(res=>{const o=box(`<p style="margin-top:0">${esc(m)}</p><div class="bar" style="justify-content:flex-end"><button id="dC">Cancel</button><button class="p" id="dO">${esc(y)}</button></div>`);const done=ok=>{o.style.display='none';res(ok)};$('#dO').onclick=()=>done(true);$('#dC').onclick=()=>done(false)});
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;const d=b.dataset,c=st.cats[ci],s=c&&c.secs[d.s];
+ switch(d.a){
+  case'tab':ci=+d.c;break;
+  case'addcat':{const n=await askText('Category name');if(!n)return;st.cats.push({name:n,secs:[S(n,['QTY','UNIT'],[])]});ci=st.cats.length-1;break}
+  case'rencat':{const n=await askText('Category name',c.name);if(!n)return;c.name=n;break}
+  case'delcat':if(st.cats.length<2)return toast('Keep at least one category');if(!await askYes('Delete category “'+c.name+'”?'))return;st.cats.splice(ci,1);ci=0;break;
+  case'addsec':{const n=await askText('Section title');if(!n)return;c.secs.push(S(n,['QTY','UNIT'],[]));break}
+  case'rensec':{const n=await askText('Section title',s.t);if(!n)return;s.t=n;break}
+  case'delsec':if(!await askYes('Delete section “'+s.t+'”?'))return;c.secs.splice(d.s,1);break;
+  case'addcol':{const n=await askText('New size / column name (e.g. 4")');if(!n)return;s.cols.push(n);break}
+  case'rencol':{const n=await askText('Column name',s.cols[d.k]);if(!n)return;s.cols[d.k]=n;break}
+  case'delcol':if(!await askYes('Delete column “'+s.cols[d.k]+'”?'))return;s.cols.splice(d.k,1);s.items.forEach(it=>it.q.splice(d.k,1));break;
+  case'delitem':s.items.splice(d.i,1);break;
+  case'additem':{const inp=$('#ni'+d.s),n=inp.value.trim();if(!n)return toast('Type the item description first');s.items.push({n,q:[]});auto();render();$('#ni'+d.s).focus();return}
+  default:return}
+ auto();render();
+});
+
+metaF.forEach(f=>$('#m_'+f).addEventListener('input',()=>{readMeta();auto()}));
+$('#bEdit').onclick=()=>{edit=!edit;$('#bEdit').textContent='✎ Edit items: '+(edit?'ON':'OFF');$('#bEdit').className=edit?'p':'';render()};
+
+// ---- saved projects ----
+function projs(){return ld(KP,{})}
+function refreshSel(sel){const p=projs(),s=$('#selProj');s.innerHTML='<option value="">Saved projects…</option>'+Object.keys(p).sort().map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('')}
+$('#bSave').onclick=async()=>{readMeta();let n=st.meta.project.trim();if(!n){n=await askText('Name this project to save it');if(!n)return;st.meta.project=n;$('#m_project').value=n}
+ const p=projs();p[n]={saved:new Date().toISOString(),state:st};if(sv(KP,p)){sv(KC,st);refreshSel(n);toast('Saved “'+n+'”')}else toast('Could not save (browser storage unavailable)')};
+$('#bLoad').onclick=()=>{const n=$('#selProj').value;if(!n)return toast('Pick a saved project first');const p=projs()[n];if(!p)return;st=p.state;ci=0;writeMeta();sv(KC,st);render();toast('Opened “'+n+'”')};
+$('#bDel').onclick=async()=>{const n=$('#selProj').value;if(!n)return toast('Pick a saved project first');if(!await askYes('Delete saved project “'+n+'”?'))return;const p=projs();delete p[n];sv(KP,p);refreshSel();toast('Deleted')};
+$('#bNew').onclick=async()=>{if(!await askYes('Start a new blank list? Save the current one first if you need it.','Start new'))return;st={meta:{plumber:st.meta.plumber,mobile:st.meta.mobile,project:'',address:'',date:new Date().toISOString().slice(0,10)},cats:initCats()};ci=0;writeMeta();sv(KC,st);render();refreshSel()};
+
+// ---- files ----
+const fname=ext=>((st.meta.project||'material-list').replace(/[^\w\- ]+/g,'').trim()||'material-list')+'.'+ext;
+function toB64(data){let u8;if(typeof data==='string')u8=new TextEncoder().encode(data);else if(data instanceof ArrayBuffer)u8=new Uint8Array(data);else u8=new Uint8Array(data.buffer,data.byteOffset,data.byteLength);let bin='';for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(bin)}
+async function saveFile(name,data){
+ const C=window.Capacitor,P=C&&C.Plugins;
+ try{
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){
+   const r=await P.Filesystem.writeFile({path:name,data:toB64(data),directory:'CACHE'});
+   await P.Share.share({title:name,dialogTitle:'Save or share '+name,url:r.uri});
+   toast('Ready: '+name);
+  }else{
+   const mime={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',json:'application/json'}[name.split('.').pop()]||'application/octet-stream';
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Saved '+name);
+  }
+ }catch(e){if(e&&/cancel/i.test(String(e.message||e)))return;toast('Could not save file')}}
+$('#bJson').onclick=()=>{readMeta();saveFile(fname('json'),JSON.stringify(st,null,1))};
+$('#bImp').onclick=()=>$('#fImp').click();
+$('#fImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.cats||!j.meta)throw 0;st=j;ci=0;writeMeta();sv(KC,st);render();toast('Restored from backup')}catch(x){toast('That file is not a valid backup')}};
+
+function rowsFor(s,only){
+ const keep=s.items.map((it,i)=>({it,i})).filter(r=>!only||r.it.q.some(v=>v&&String(v).trim()));
+ const cols=s.cols.map((k,j)=>j).filter(j=>!only||keep.some(r=>r.it.q[j]&&String(r.it.q[j]).trim()));
+ return{keep,cols};
+}
+$('#bPdf').onclick=()=>{
+ readMeta();const only=$('#onlyQty').checked;
+ if(!window.jspdf)return toast('PDF library did not load');
+ const doc=new jspdf.jsPDF({orientation:only?'p':'l',unit:'pt',format:'a4'});
+ const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+ doc.setFontSize(16);doc.setFont('helvetica','bold');doc.text('PLUMBING MATERIAL LIST',W/2,38,{align:'center'});
+ doc.setFontSize(10);doc.setFont('helvetica','normal');
+ const m=st.meta;doc.text(`Plumber: ${m.plumber||'-'}`,40,62);doc.text(`Mobile: ${m.mobile||'-'}`,W/2,62);
+ doc.text(`Project: ${m.project||'-'}`,40,78);doc.text(`Date: ${m.date||'-'}`,W/2,78);
+ doc.text(`Address: ${m.address||'-'}`,40,94);
+ let y=108,any=false;
+ st.cats.forEach(c=>c.secs.forEach(s=>{
+  const {keep,cols}=rowsFor(s,only);if(!keep.length)return;any=true;
+  if(y>H-110){doc.addPage();y=40}
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(`${c.name} — ${s.t}`,40,y+10);
+  doc.autoTable({startY:y+16,head:[['#','Description',...cols.map(j=>s.cols[j])]],body:keep.map((r,n)=>[n+1,r.it.n,...cols.map(j=>r.it.q[j]||'')]),
+   styles:{fontSize:8,cellPadding:3,lineColor:[200,205,212],lineWidth:.4},headStyles:{fillColor:[11,107,203],halign:'center'},
+   columnStyles:{0:{cellWidth:24,halign:'center'},1:{cellWidth:'auto'}},didParseCell:h=>{if(h.section==='body'&&h.column.index>1)h.cell.styles.halign='center'},margin:{left:40,right:40}});
+  y=doc.lastAutoTable.finalY+18;
+ }));
+ if(!any)return toast('No quantities entered yet');
+ const t=totals(),n=doc.getNumberOfPages();
+ doc.setFont('helvetica','bold');doc.setFontSize(10);if(y>H-60){doc.addPage();y=40}doc.text(`Items: ${t.items}   Total quantity: ${t.pcs}`,40,y);
+ y+=18;if(y>H-80){doc.addPage();y=40}
+ doc.setDrawColor(11,107,203);doc.setLineWidth(1.2);doc.rect(40,y,W-80,36);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('APP CREATED BY ADEPU RAVIKUMAR  9177257431',W/2,y+15,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('USING CLAUDE',W/2,y+28,{align:'center'});
+ for(let i=1;i<=doc.getNumberOfPages();i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(`Page ${i} of ${doc.getNumberOfPages()}`,W-40,H-20,{align:'right'})}
+ saveFile(fname('pdf'),doc.output('arraybuffer'));
+};
+$('#bXls').onclick=()=>{
+ readMeta();if(!window.XLSX)return toast('Excel library did not load');const m=st.meta,only=$('#onlyQty').checked,wb=XLSX.utils.book_new();
+ st.cats.forEach(c=>{
+  const a=[['PLUMBING MATERIAL LIST'],['Plumber',m.plumber,'Mobile',m.mobile],['Project',m.project,'Date',m.date],['Address',m.address],[]];
+  c.secs.forEach(s=>{const {keep,cols}=rowsFor(s,only);if(!keep.length)return;a.push([s.t]);a.push(['SL.NO','DESCRIPTION',...cols.map(j=>s.cols[j])]);keep.forEach((r,n)=>a.push([n+1,r.it.n,...cols.map(j=>{const v=r.it.q[j]||'';return v!==''&&!isNaN(v)?+v:v})]));a.push([])});
+  const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=[{wch:7},{wch:44}];
+  XLSX.utils.book_append_sheet(wb,ws,c.name.replace(/[\\\/?*\[\]:]/g,' ').slice(0,31)||'Sheet');
+ });
+ saveFile(fname('xlsx'),XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+};
+
+// ---- init ----
+(function(){const cur=ld(KC,null);if(cur&&cur.cats&&cur.meta)st=cur;writeMeta();refreshSel();render()})();
+</script>
+</body>
+</html>
